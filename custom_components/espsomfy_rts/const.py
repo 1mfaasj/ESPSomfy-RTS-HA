@@ -1,8 +1,10 @@
 """Constants for the ESPSomfy RTS integration."""
 
+from datetime import timedelta
+
 from homeassistant.const import Platform
 
-VERSION = "v2.4.7"
+VERSION = "v2.5.0"
 DOMAIN = "espsomfy_rts"
 MANUFACTURER = "rstrouse"
 API_CONTROLLER = "/controller"
@@ -30,6 +32,14 @@ EVT_UPDPROGRESS = "updateProgress"
 EVT_WIFISTRENGTH = "wifiStrength"
 EVT_ETHERNET = "ethernet"
 EVT_MEMSTATUS = "memStatus"
+
+# Connection behaviour
+REQUEST_TIMEOUT = 10  # seconds per HTTP request to the board
+RECONNECT_MIN = 2  # seconds before the first new connection attempt
+RECONNECT_MAX = 60  # longest pause between connection attempts
+OFFLINE_ISSUE_AFTER = timedelta(minutes=10)
+ISSUE_OFFLINE = "board_offline"
+BACKUPS_TO_KEEP = 10
 
 ATTR_RESTOREFILE = "Restore File"
 ATTR_AVAILABLE_MODES = "???"
