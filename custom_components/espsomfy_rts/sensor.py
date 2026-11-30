@@ -22,7 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, EVT_CONNECTED, EVT_ETHERNET, EVT_MEMSTATUS, EVT_WIFISTRENGTH
+from .const import DOMAIN, EVT_ETHERNET, EVT_MEMSTATUS, EVT_WIFISTRENGTH
 from .controller import ESPSomfyController
 from .entity import ESPSomfyEntity
 
@@ -250,7 +250,6 @@ class ESPSomfyDiagSensor(ESPSomfyEntity, SensorEntity):
         """Initialize a new diagnostic sensor."""
         super().__init__(controller=controller, data=data)
         self._controller = controller
-        self._available = True
         self.events = {}
 
         self._attr_entity_category = cfg.entity_category
@@ -268,46 +267,27 @@ class ESPSomfyDiagSensor(ESPSomfyEntity, SensorEntity):
         self._values = []
         self._attr_suggested_display_precision = cfg.suggested_display_precision
 
-    def _handle_coordinator_update(self) -> None:
-        """Handle updated data from the coordinator."""
-        if self.registry_entry.disabled:
+    def _handle_event(self, data) -> None:
+        """Handle an event of the board."""
+        key = self.events.get(data.get("event")) if self.events else None
+        if key is None or key not in data:
             return
+        val = data[key]
+        self._values.append(val)
         if (
-            "event" in self._controller.data
-            and self._controller.data["event"] in self.events
+            time.time() > self._last_recorded + self._min_interval
+            or len(self._values) >= self._value_count
         ):
-            evt = self.events[self._controller.data["event"]]
-            if evt in self._controller.data:
-                self._values.append(self._controller.data[evt])
-                val = self._controller.data[evt]
-                if (
-                    time.time() > self._last_recorded + self._min_interval
-                    or len(self._values) >= self._value_count
-                    or not self._available
-                ):
-                    self._available = True
-                    if self._value_count > 1:
-                        val = int(statistics.median(self._values))
-                    self._values.clear()
-                    self._last_recorded = time.time()
-                    if val != self._attr_native_value:
-                        self._attr_native_value = val
-                        self.async_write_ha_state()
-                elif self._attr_native_value is None:
-                    self._attr_native_value = val
-                    self.async_write_ha_state()
-        elif (
-            self._controller.data["event"] == EVT_CONNECTED
-            and "connected" in self._controller.data
-        ):
-            if self._available != bool(self._controller.data["connected"]):
-                self._available = bool(self._controller.data["connected"])
+            if self._value_count > 1:
+                val = int(statistics.median(self._values))
+            self._values.clear()
+            self._last_recorded = time.time()
+            if val != self._attr_native_value:
+                self._attr_native_value = val
                 self.async_write_ha_state()
-
-    @property
-    def available(self) -> bool:
-        """Indicates whether the sensor is available."""
-        return self._available
+        elif self._attr_native_value is None:
+            self._attr_native_value = val
+            self.async_write_ha_state()
 
     @property
     def should_poll(self) -> bool:
@@ -336,7 +316,6 @@ class ESPSomfyWifiStrengthSensor(ESPSomfyDiagSensor):
             ),
             data=data,
         )
-        self._available = True
 
     @property
     def should_poll(self) -> bool:

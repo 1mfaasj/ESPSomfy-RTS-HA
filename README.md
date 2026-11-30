@@ -1,5 +1,21 @@
 > **Maintained fork** of [rstrouse/ESPSomfy-RTS-HA](https://github.com/rstrouse/ESPSomfy-RTS-HA) (no updates since v2.4.7, July 2024). Same domain `espsomfy_rts`, so it is a drop-in replacement: entities, history and automations stay as they are. Works with the original ESPSomfy-RTS firmware.
 
+### Changes in this fork
+
+**2.5.0**
+- Async web socket (aiohttp) instead of a thread with websocket-client; reconnects with a growing pause (2 s up to 60 s) instead of retrying in a tight loop while the board is away.
+- After every (re)connect the shade positions are read again, so nothing is missed while the connection was down.
+- Timeouts (10 s) on every request; a failed command raises an error, so automations and scripts see it.
+- The api key from a PIN/password login is now sent with every command and the login also happens at start-up.
+- A repair issue appears when the board has been offline for 10 minutes and disappears when it is back.
+- Diagnostics download on the device page (secrets redacted).
+- Backups made from Home Assistant: only the newest 10 are kept.
+- The config entry follows the server id of the board (a replaced ESP32 no longer shows up as a new device).
+- Fixes: update entity installs the version that was asked for and uses `update_percentage`, reboot button version check, group open/close with mixed shades, error handling in the config flow, firmware versions that cannot be parsed.
+- Dutch translation, tests.
+
+**2.4.8** - Device registry lookup by identifier and config entry (needed for Home Assistant 2027.8).
+
 <image src="https://user-images.githubusercontent.com/47839015/218900217-81f88955-67b8-4ed8-8e97-271de66c555e.png" align="right" style="margin-top:-2em;width:177px;margin-right:2em;display:inline-block;float:right;"></image>
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/integration) 

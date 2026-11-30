@@ -11,7 +11,9 @@
       "unknown": "Unexpected error",
       "invalid_password": "Invalid username or password",
       "invalid_pin": "Invalid Pin",
-      "login_error": "Invalid login"
+      "login_error": "Invalid login",
+      "wrong_host": "Invalid hostname or IP address",
+      "invalid_login": "Invalid login"
     },
     "step": {
       "confirm": {
@@ -54,7 +56,9 @@
       "unknown": "Unexpected error",
       "invalid_password": "Invalid username or password",
       "invalid_pin": "Invalid Pin",
-      "login_error": "Invalid login"
+      "login_error": "Invalid login",
+      "wrong_host": "Invalid hostname or IP address",
+      "invalid_login": "Invalid login"
     },
     "step": {
       "init": {
@@ -67,6 +71,12 @@
         "title": "Configure ESPSomfy RTS",
         "description": "Provide the configured security options for your device"
       }
+    }
+  },
+  "issues": {
+    "board_offline": {
+      "title": "ESPSomfy RTS {name} is offline",
+      "description": "Home Assistant has had no connection with the ESPSomfy RTS board {name} ({host}) for more than {minutes} minutes, so the shades cannot be controlled. Check the power and the network of the board. This message disappears by itself once the board is back."
     }
   }
 }

@@ -18,7 +18,6 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
-from homeassistant.helpers import aiohttp_client
 from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
@@ -31,6 +30,7 @@ from .controller import (
     DiscoveryError,
     ESPSomfyAPI,
     ESPSomfyController,
+    ESPSomfyError,
     InvalidHost,
     LoginError,
 )
@@ -44,18 +44,6 @@ DATA_SCHEMA = vol.Schema(
 )
 
 _LOGGER = logging.getLogger(__name__)
-
-
-async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
-    """Validate the user input allows us to connect."""
-
-    session = aiohttp_client.async_get_clientsession(hass)
-    async with session.get(f'http://{data["host"]}/discovery') as resp:
-        if resp.status == 200:
-            pass
-        else:
-            raise DiscoveryError(f"{await resp.text()}")
-    return {"title": "ESPSomfy RTS", "server_id": "A1"}
 
 
 # The ConfigFlow is only accessed when first setting up the integration.  This simply
@@ -116,10 +104,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
             except InvalidHost:
                 errors[CONF_HOST] = "wrong_host"
-            except ConnectionError:
-                errors["base"] = "cannot_connect"
             except DiscoveryError:
                 errors[CONF_HOST] = "discovery_error"
+            except ESPSomfyError:
+                errors["base"] = "cannot_connect"
             except LoginError as ex:
                 errors[ex.args[0]] = ex.args[1]
         return self._show_setup_form(user_input=user_input, errors=errors)
@@ -226,10 +214,10 @@ class ESPSomfyOptionsFlowHandler(config_entries.OptionsFlow):
                 )
             except InvalidHost:
                 errors[CONF_HOST] = "wrong_host"
-            except ConnectionError:
-                errors["base"] = "cannot_connect"
             except DiscoveryError:
                 errors[CONF_HOST] = "discovery_error"
+            except ESPSomfyError:
+                errors["base"] = "cannot_connect"
             except LoginError as ex:
                 errors[ex.args[0]] = ex.args[1]
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from packaging.version import parse as version_parse
+from packaging.version import Version
 
 from homeassistant.components.button import (
     ButtonDeviceClass,
@@ -19,8 +19,8 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .__init__ import ESPSomfyRTSEntityFeature
-from .const import API_REBOOT, DOMAIN, EVT_CONNECTED
-from .controller import ESPSomfyController
+from .const import API_REBOOT, DOMAIN
+from .controller import ESPSomfyController, parse_version
 from .entity import ESPSomfyEntity
 
 SVC_REBOOT = "reboot"
@@ -52,8 +52,8 @@ async def async_setup_entry(
     """Set up ESPSomfy RTS update based on a config entry."""
     new_entities = []
     controller: ESPSomfyController = hass.data[DOMAIN][config_entry.entry_id]
-    v = version_parse(controller.version)
-    if v.major >= 2 and v.minor >= 3 and v.micro >= 0:
+    v = parse_version(controller.version)
+    if v >= Version("2.3.0"):
         new_entities.append(
             ESPSomfyButton(
                 controller=controller,
@@ -69,7 +69,7 @@ async def async_setup_entry(
                 ),
             )
         )
-    if v.major >= 1:
+    if v >= Version("1.0.0"):
         new_entities.append(
             ESPSomfyButton(
                 controller=controller,
@@ -116,7 +116,6 @@ class ESPSomfyButton(ESPSomfyEntity, ButtonEntity):
         self._attr_unique_id = f"{cfg.key}_{controller.unique_id}"
         self._attr_entity_category = cfg.entity_category
         self._attr_icon = cfg.icon
-        self._available = True
         self._action = cfg.action
         self._attr_assumed_state = True
         self._attr_supported_features = cfg.features
@@ -133,17 +132,3 @@ class ESPSomfyButton(ESPSomfyEntity, ButtonEntity):
         elif "apimethod" in self._action:
             method = getattr(self._controller.api, self._action["apimethod"])
             await method()
-
-    def _handle_coordinator_update(self) -> None:
-        """Handle updated data from the coordinator."""
-        if self._controller.data.get("event", "") == EVT_CONNECTED:
-            if "connected" in self._controller.data and self._attr_available != bool(
-                self._controller.data["connected"]
-            ):
-                self._attr_available = bool(self._controller.data["connected"])
-                self.async_write_ha_state()
-
-    @property
-    def available(self) -> bool:
-        """Indicates whether the shade is available."""
-        return self._available

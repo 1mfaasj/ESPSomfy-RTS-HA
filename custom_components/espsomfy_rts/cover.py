@@ -192,7 +192,6 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         """Initialize a group."""
         ESPSomfyEntity.__init__(self=self, controller=controller, data=data)
         self._hass = hass
-        self._attr_available = True
         self._controller = controller
         self._group_id = data["groupId"]
         self._attr_device_class = CoverDeviceClass.SHADE
@@ -266,27 +265,23 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
-        if self.registry_entry.disabled:
-            return
-        if (
-            self._controller.data["event"] == EVT_CONNECTED
-            and "connected" in self._controller.data
-        ):
-            self._attr_available = bool(self._controller.data["connected"])
+        data = self._controller.data or {}
+        if data.get("event") == EVT_CONNECTED:
             self.async_write_ha_state()
-        elif "groupId" in self._controller.data:
-            if self._controller.data["groupId"] == self._group_id:
-                if "linkedShades" in self._controller.data:
-                    self._linked_shade_ids.clear()
-                    for shade in self._controller.data["linkedShades"]:
-                        self._linked_shade_ids.append(int(shade["shadeId"]))
-                self._attr_available = True
-                self.async_write_ha_state()
+            return
+        if self.registry_entry is not None and self.registry_entry.disabled:
+            return
+        if data.get("groupId") == self._group_id:
+            if "linkedShades" in data:
+                self._linked_shade_ids.clear()
+                for shade in data["linkedShades"]:
+                    self._linked_shade_ids.append(int(shade["shadeId"]))
+            self.async_write_ha_state()
 
     @property
     def available(self) -> bool:
-        """Indicates whether the shade is available."""
-        return self._attr_available
+        """Available while the board is connected."""
+        return self._controller.connected
 
     @property
     def should_poll(self) -> bool:
@@ -303,7 +298,7 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
         if self._process_individual:
-            await super().async_open_cover(kwargs=kwargs)
+            await super().async_open_cover(**kwargs)
         elif self._flip_position:
             await self._controller.api.close_group(self._group_id)
         else:
@@ -312,7 +307,7 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close cover."""
         if self._process_individual:
-            await super().async_close_cover(kwargs=kwargs)
+            await super().async_close_cover(**kwargs)
         elif self._flip_position:
             await self._controller.api.open_group(self._group_id)
         else:
@@ -356,7 +351,6 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
         self._attr_unique_id = f"{controller.unique_id}_{self._shade_id}"
         self._attr_name = data["name"]
         self._direction = 0
-        self._attr_available = True
         self._has_tilt = False
         self._has_lift = True
         self._flip_position = False
@@ -464,8 +458,8 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
         if "hasTilt" in data and self._has_tilt != data.get("hasTilt", False):
             self._has_tilt = bool(data["hasTilt"])
-        if "tiltType" in self._controller.data:
-            match int(self._controller.data["tiltType"]):
+        if "tiltType" in data:
+            match int(data["tiltType"]):
                 case 1 | 2:
                     self._has_tilt = True
                 case 3:
@@ -505,30 +499,15 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
             self.async_write_ha_state()
 
     def _handle_state_command(self, data) -> None:
-        """Handle the state when a frame command is sent."""
-        upd = False
-        if "remoteAddress" in data and self._state_attributes.get(
-            "remote_address", 0
-        ) != int(data["remoteAddress"]):
+        """Handle a command frame (remote or HA) for this shade."""
+        if "remoteAddress" in data:
             self._state_attributes["remote_address"] = int(data["remoteAddress"])
-            upd = True
-        if (
-            "cmd" in data
-            and self._state_attributes.get("last_cmd", None) != data["cmd"]
-        ):
+        if "cmd" in data:
             self._state_attributes["last_cmd"] = data["cmd"]
-            upd = True
-        if (
-            "source" in data
-            and self._state_attributes.get("cmd_source", None) != data["source"]
-        ):
+        if "source" in data:
             self._state_attributes["cmd_source"] = data["source"]
-            upd = True
-        if "sourceAddress" in data and self._state_attributes.get(
-            "cmd_address", 0
-        ) != int(data["sourceAddress"]):
+        if "sourceAddress" in data:
             self._state_attributes["cmd_address"] = int(data["sourceAddress"])
-            upd = True
         self._state_attributes["cmd_fired"] = dt_util.as_timestamp(dt_util.utcnow())
         bus_data = {
             "entity_id": self.entity_id,
@@ -541,60 +520,25 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
             "timestamp": self._state_attributes.get("cmd_fired"),
         }
         self.hass.bus.async_fire("espsomfy-rts_event", bus_data)
-        if upd:
-            self.async_write_ha_state()
+        # cmd_fired always changes, so the state is always written
+        self.async_write_ha_state()
 
-    def _handle_coordinator_update(self) -> None:
-        """Handle updated data from the coordinator."""
-        if self.registry_entry.disabled:
+    @callback
+    def _handle_event(self, data: dict[str, Any]) -> None:
+        """Handle an event of the board for this shade."""
+        if data.get("shadeId") != self._shade_id:
             return
-        evt = self._controller.data.get("event", "")
-        if evt == EVT_CONNECTED:
-            if "connected" in self._controller.data and self._attr_available != bool(
-                self._controller.data["connected"]
-            ):
-                self._attr_available = bool(self._controller.data["connected"])
+        evt = data.get("event", "")
+        if evt == EVT_SHADESTATE:
+            if not self._entity_available:
+                self._entity_available = True
                 self.async_write_ha_state()
-        elif self._controller.data.get("shadeId") == self._shade_id:
-            if evt == EVT_SHADESTATE:
-                self._handle_state_update(self._controller.data)
-            elif evt == EVT_SHADEREMOVED:
-                self._attr_available = False
-            elif evt == EVT_SHADECOMMAND:
-                if "remoteAddress" in self._controller.data:
-                    self._state_attributes["remote_address"] = self._controller.data[
-                        "remoteAddress"
-                    ]
-                if "cmd" in self._controller.data:
-                    self._state_attributes["last_cmd"] = self._controller.data["cmd"]
-                if "source" in self._controller.data:
-                    self._state_attributes["cmd_source"] = self._controller.data[
-                        "source"
-                    ]
-                if "sourceAddress" in self._controller.data:
-                    self._state_attributes["cmd_address"] = self._controller.data[
-                        "sourceAddress"
-                    ]
-                self._state_attributes["cmd_fired"] = dt_util.as_timestamp(
-                    dt_util.utcnow()
-                )
-                bus_data = {
-                    "entity_id": self.entity_id,
-                    "event_key": EVT_SHADECOMMAND,
-                    "name": self.name,
-                    "source": self._state_attributes.get("cmd_source", ""),
-                    "remote_address": self._state_attributes.get("remote_address", 0),
-                    "source_address": self._state_attributes.get("cmd_address", 0),
-                    "command": self._state_attributes.get("last_cmd", ""),
-                    "timestamp": self._state_attributes.get("cmd_fired"),
-                }
-                self.hass.bus.async_fire("espsomfy-rts_event", bus_data)
+            self._handle_state_update(data)
+        elif evt == EVT_SHADEREMOVED:
+            self._entity_available = False
             self.async_write_ha_state()
-
-    @property
-    def available(self) -> bool:
-        """Indicates whether the shade is available."""
-        return self._attr_available
+        elif evt == EVT_SHADECOMMAND:
+            self._handle_state_command(data)
 
     @property
     def should_poll(self) -> bool:

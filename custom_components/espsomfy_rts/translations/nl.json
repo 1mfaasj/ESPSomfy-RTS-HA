@@ -1,0 +1,82 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Geen apparaten gevonden in het netwerk",
+      "single_instance_allowed": "Al ingesteld. Er is maar één configuratie mogelijk."
+    },
+    "error": {
+      "cannot_connect": "Verbinden mislukt",
+      "discovery_error": "Apparaat niet gevonden",
+      "invalid_host": "Ongeldige hostnaam of IP-adres",
+      "wrong_host": "Ongeldige hostnaam of IP-adres",
+      "unknown": "Onverwachte fout",
+      "invalid_password": "Ongeldige gebruikersnaam of wachtwoord",
+      "invalid_pin": "Ongeldige pincode",
+      "login_error": "Inloggen mislukt",
+      "invalid_login": "Inloggen mislukt"
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "Adres van het ESPSomfy RTS-apparaat",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "Pincode"
+        },
+        "title": "ESPSomfy RTS instellen",
+        "description": "Vul de beveiligingsopties in die op het apparaat zijn ingesteld"
+      },
+      "user": {
+        "data": {
+          "host": "Adres van het ESPSomfy RTS-apparaat",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "Pincode"
+        },
+        "title": "ESPSomfy RTS instellen",
+        "description": "Vul de beveiligingsopties in die op het apparaat zijn ingesteld"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "Adres van het ESPSomfy RTS-apparaat",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "Pincode"
+        },
+        "description": "Wil je {model} met server-id {server_id} toevoegen aan Home Assistant?",
+        "title": "ESPSomfy RTS gevonden"
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "cannot_connect": "Verbinden mislukt",
+      "discovery_error": "Apparaat niet gevonden",
+      "invalid_host": "Ongeldige hostnaam of IP-adres",
+      "wrong_host": "Ongeldige hostnaam of IP-adres",
+      "unknown": "Onverwachte fout",
+      "invalid_password": "Ongeldige gebruikersnaam of wachtwoord",
+      "invalid_pin": "Ongeldige pincode",
+      "login_error": "Inloggen mislukt",
+      "invalid_login": "Inloggen mislukt"
+    },
+    "step": {
+      "init": {
+        "data": {
+          "host": "Adres van het ESPSomfy RTS-apparaat",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "Pincode"
+        },
+        "title": "ESPSomfy RTS instellen",
+        "description": "Vul de beveiligingsopties in die op het apparaat zijn ingesteld"
+      }
+    }
+  },
+  "issues": {
+    "board_offline": {
+      "title": "ESPSomfy RTS {name} is offline",
+      "description": "Home Assistant heeft al meer dan {minutes} minuten geen verbinding met het ESPSomfy RTS-bord {name} ({host}), dus de rolluiken zijn niet te bedienen. Controleer de voeding en het netwerk van het bord. Deze melding verdwijnt vanzelf zodra het bord weer bereikbaar is."
+    }
+  }
+}
